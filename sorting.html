@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Algo_Viz</title>
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --accent:#7c3aed; --muted:#9aa4b2; --glass: rgba(255,255,255,0.03);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;background:linear-gradient(180deg,#071024 0%, #081428 100%);color:#e6eef6}
+    header{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0));backdrop-filter: blur(4px)}
+    .logo{display:flex;gap:12px;align-items:center}
+    .logo .dot{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#06b6d4);display:flex;align-items:center;justify-content:center;font-weight:700}
+    nav{display:flex;gap:10px}
+    a.navlink{color:var(--muted);text-decoration:none;padding:8px 12px;border-radius:8px}
+    a.navlink.active{color:#ffffff;background:var(--glass)}
+
+    main{display:grid;grid-template-columns:360px 1fr;gap:20px;padding:20px}
+    .panel{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:16px;border-radius:12px;box-shadow:0 6px 20px rgba(2,6,23,0.6)}
+    .controls{display:flex;flex-direction:column;gap:12px}
+    label{font-size:13px;color:var(--muted)}
+    select,input[type=range]{width:100%}
+    .buttons{display:flex;gap:8px}
+    button{padding:10px 12px;border-radius:8px;border:0;background:var(--accent);color:white;cursor:pointer}
+    button.secondary{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+    .visualizer{height:70vh;background:linear-gradient(180deg,#051028,#07102a);border-radius:12px;padding:12px;display:flex;align-items:flex-end;gap:2px;overflow:hidden}
+    .bar{flex:1 1 auto;margin:0 1px;border-radius:4px;background:linear-gradient(180deg,#34d399,#059669);display:flex;align-items:flex-end;justify-content:center;font-size:11px;color:rgba(0,0,0,0.6)}
+    .small{font-size:12px;color:var(--muted)}
+    .algo-list{display:flex;flex-direction:column;gap:8px}
+    .algo-btn{padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:var(--muted);cursor:pointer;text-align:left}
+    .algo-btn.active{background:rgba(255,255,255,0.02);color:#fff}
+    footer{padding:12px;text-align:center;color:var(--muted)}
+    .top-row{display:flex;gap:8px;align-items:center}
+    @media (max-width:900px){main{grid-template-columns:1fr;padding:12px}header{flex-direction:column;gap:8px} .visualizer{height:50vh}}
+
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <div class="dot">AV</div>
+      <div>
+        <div style="font-weight:700">ALGO VIZZ</div>
+        <div style="font-size:12px;color:var(--muted)">Sorting Visualizer</div>
+      </div>
+    </div>
+    <nav>
+      <a href="#sort" class="navlink" id="nav-sort">Sorting</a>
+      <a href="/tree.html" class="navlink" id="nav-tree">Tree Traversal</a>
+      <a class="navlink" id="open-tree-file" title="Open tree.html in new tab">Open tree.html</a>
+    </nav>
+  </header>
+
+  <main>
+    <aside class="panel">
+      <div class="controls">
+        <div class="top-row">
+          <label class="small" style="flex:1">Algorithm</label>
+        </div>
+        <div class="algo-list" id="algo-list">
+          <!-- buttons added by JS -->
+        </div>
+
+        <div>
+          <label class="small">Array size: <span id="sizeVal">40</span></label>
+          <input id="size" type="range" min="10" max="160" value="40">
+        </div>
+
+        <div>
+          <label class="small">Speed (ms delay): <span id="speedVal">50</span></label>
+          <input id="speed" type="range" min="1" max="500" value="50">
+        </div>
+
+        <div>
+          <label class="small">Value range</label>
+          <div style="display:flex;gap:8px">
+            <input id="minVal" type="number" value="5" style="flex:1">
+            <input id="maxVal" type="number" value="300" style="flex:1">
+          </div>
+        </div>
+
+        <div class="buttons">
+          <button id="newArr">Generate New</button>
+          <button id="shuffleBtn" class="secondary">Shuffle</button>
+          <button id="startBtn">Start</button>
+          <button id="pauseBtn" class="secondary">Pause</button>
+        </div>
+
+        <div style="display:flex;gap:8px;justify-content:space-between;align-items:center">
+          <div class="small">Comparisons: <span id="comp">0</span></div>
+          <div class="small">Swaps: <span id="swaps">0</span></div>
+        </div>
+
+        <hr style="opacity:.06;border:none;height:1px;background:rgba(255,255,255,0.03)">
+        <div>
+          <label class="small">Quick controls</label>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button id="stepBtn" class="secondary">Step</button>
+            <button id="resetBtn" class="secondary">Reset</button>
+          </div>
+        </div>
+
+        <div style="margin-top:8px;color:var(--muted);font-size:13px">
+          Tip: choose algorithm → set size/speed → Start. Click "Tree Traversal" to switch to your tree page (place tree.html alongside this file or paste your tree HTML into the Tree area).
+        </div>
+      </div>
+    </aside>
+
+    <section style="display:flex;flex-direction:column;gap:12px">
+      <div class="panel small" style="display:flex;justify-content:space-between;align-items:center">
+        <div>Current: <strong id="currentAlgo">Bubble Sort</strong></div>
+        <div class="small">Status: <span id="status">idle</span></div>
+      </div>
+
+      <div class="panel visualizer" id="visualizer" aria-live="polite" role="region">
+        <!-- bars here -->
+      </div>
+
+      <div class="panel small" id="explain">
+        <strong>Algorithm Explanation</strong>
+        <p id="explainText" class="small" style="margin:8px 0 0 0;line-height:1.45;color:var(--muted)">Visualizes common sorting algorithms: Bubble, Selection, Insertion, Merge, Quick, Heap. Choose one and press Start. The bars represent array values (height). Active bars are highlighted during comparisons and swaps.</p>
+      </div>
+
+      <div id="tree-area" class="panel" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><strong>Tree Traversal Page</strong><div class="small" style="color:var(--muted)">Drop your tree traversal HTML here or click "Open tree.html" to open it in a new tab.</div></div>
+          <div>
+            <button id="pasteTree" class="secondary">Paste Tree HTML</button>
+            <button id="openTreeNew" class="secondary">Open tree.html</button>
+          </div>
+        </div>
+        <div id="treeDrop" style="margin-top:12px;padding:12px;border-radius:8px;background:rgba(255,255,255,0.01);min-height:180px;color:var(--muted);overflow:auto">Your tree traversal page will appear here when you paste it or place a tree.html file next to this file and click Open.</div>
+      </div>
+
+    </section>
+  </main>
+
+  <footer>
+    Built for you — drop into a folder and open in the browser. Need React/Next version? Ask me! ⚡
+  </footer>
+
+  <script>
+    // --- state ---
+    const algorithms = [
+      {id:'bubble', name:'Bubble Sort', explain:'Repeatedly step through list, compare adjacent items and swap them if they are in the wrong order.'},
+      {id:'selection', name:'Selection Sort', explain:'Repeatedly find minimum element and put it at beginning.'},
+      {id:'insertion', name:'Insertion Sort', explain:'Build sorted array one element at a time by inserting into correct position.'},
+      {id:'merge', name:'Merge Sort', explain:'Divide the array into halves, sort and merge — stable and O(n log n).'},
+      {id:'quick', name:'Quick Sort', explain:'Divide-and-conquer using a pivot; average O(n log n).'},
+      {id:'heap', name:'Heap Sort', explain:'Build a heap, then repeatedly extract max and rebuild the heap.'}
+    ];
+
+    let arr = [];
+    let size = 40;
+    let speed = 50; // ms
+    let minVal = 5, maxVal = 300;
+    let running = false;
+    let paused = false;
+    let currentAlgo = 'bubble';
+    let compCount=0, swapCount=0;
+    let controller = {stop:false, step:false};
+
+    // --- dom ---
+    const visualizer = document.getElementById('visualizer');
+    const algoList = document.getElementById('algo-list');
+    const currentAlgoLabel = document.getElementById('currentAlgo');
+    const explainText = document.getElementById('explainText');
+    const status = document.getElementById('status');
+    const comp = document.getElementById('comp');
+    const swaps = document.getElementById('swaps');
+
+    // build algo buttons
+    algorithms.forEach(a=>{
+      const btn = document.createElement('button');
+      btn.className='algo-btn'+(a.id===currentAlgo?' active':'');
+      btn.textContent = a.name;
+      btn.onclick = ()=>{ selectAlgo(a.id); }
+      algoList.appendChild(btn);
+    });
+
+    function selectAlgo(id){
+      currentAlgo = id;
+      document.querySelectorAll('.algo-btn').forEach(b=>b.classList.remove('active'));
+      const btn = Array.from(document.querySelectorAll('.algo-btn')).find(b=>b.textContent.toLowerCase().includes(id));
+      // simpler: find by index
+      const idx = algorithms.findIndex(x=>x.id===id);
+      if(idx>=0) document.querySelectorAll('.algo-btn')[idx].classList.add('active');
+      const info = algorithms.find(a=>a.id===id);
+      currentAlgoLabel.textContent = info.name;
+      explainText.textContent = info.explain;
+    }
+
+    // inputs
+    const sizeInput = document.getElementById('size');
+    const sizeVal = document.getElementById('sizeVal');
+    sizeInput.oninput = ()=>{ size = +sizeInput.value; sizeVal.textContent = size; generateArray(); }
+
+    const speedInput = document.getElementById('speed');
+    const speedVal = document.getElementById('speedVal');
+    speedInput.oninput = ()=>{ speed = +speedInput.value; speedVal.textContent = speed; }
+
+    document.getElementById('minVal').onchange = (e)=>{ minVal = +e.target.value; generateArray(); }
+    document.getElementById('maxVal').onchange = (e)=>{ maxVal = +e.target.value; generateArray(); }
+
+    document.getElementById('newArr').onclick = ()=>{ generateArray(); }
+    document.getElementById('shuffleBtn').onclick = ()=>{ shuffle(arr); renderArray(); }
+    document.getElementById('startBtn').onclick = ()=>{ if(!running) startSort(); }
+    document.getElementById('pauseBtn').onclick = ()=>{ paused = !paused; document.getElementById('pauseBtn').textContent = paused ? 'Resume' : 'Pause'; status.textContent = paused ? 'paused' : (running?'running':'idle'); }
+    document.getElementById('resetBtn').onclick = ()=>{ controller.stop=true; running=false; paused=false; status.textContent='idle'; controller = {stop:false, step:false}; compCount=0; swapCount=0; updateCounts(); renderArray(); }
+    document.getElementById('stepBtn').onclick = ()=>{ controller.step=true; }
+
+    // navigation/hash
+    function setActiveNav(){
+      const hash = location.hash || '#sort';
+      document.querySelectorAll('a.navlink').forEach(a=>a.classList.remove('active'));
+      if(hash==='#tree'){
+        document.getElementById('nav-tree').classList.add('active');
+        document.getElementById('tree-area').style.display='block';
+      } else {
+        document.getElementById('nav-sort').classList.add('active');
+        document.getElementById('tree-area').style.display='none';
+      }
+    }
+    window.addEventListener('hashchange', setActiveNav);
+    document.getElementById('open-tree-file').onclick = ()=>{ window.open('tree.html','_blank'); }
+    document.getElementById('openTreeNew').onclick = ()=>{ window.open('tree.html','_blank'); }
+    document.getElementById('pasteTree').onclick = async ()=>{
+      try{
+        const text = await navigator.clipboard.readText();
+        if(text.trim()){
+          document.getElementById('treeDrop').textContent = '';
+          const iframe = document.createElement('iframe');
+          iframe.style.width='100%'; iframe.style.height='420px'; iframe.style.border='0';
+          document.getElementById('treeDrop').appendChild(iframe);
+          const doc = iframe.contentWindow.document;
+          doc.open(); doc.write(text); doc.close();
+        } else { alert('Clipboard is empty. Copy your tree HTML and try again.'); }
+      }catch(err){ alert('Could not paste from clipboard: '+err.message); }
+    }
+
+    // --- array + rendering ---
+    function generateArray(){
+      arr = new Array(size).fill(0).map(_=>randInt(minVal, maxVal));
+      compCount=0; swapCount=0; updateCounts(); renderArray();
+    }
+    function renderArray(highlights={}){
+      visualizer.innerHTML='';
+      const maxH = Math.max(...arr, 1);
+      const frag = document.createDocumentFragment();
+      const n = arr.length;
+      arr.forEach((v,i)=>{
+        const bar = document.createElement('div');
+        bar.className='bar';
+        bar.style.height = Math.max(4, (v / maxH) * 100) + '%';
+        bar.style.flex = `0 0 ${Math.max(2, Math.floor(100/n))}%`;
+        if(highlights[i]==='comp') bar.style.boxShadow = '0 0 0 2px rgba(255,255,255,0.04) inset, 0 4px 12px rgba(124,58,237,0.15)';
+        if(highlights[i]==='swap') bar.style.boxShadow = '0 0 0 2px rgba(255,255,255,0.04) inset, 0 4px 12px rgba(6,182,212,0.12)';
+        if(highlights[i]==='pivot') bar.style.boxShadow = '0 0 0 2px rgba(255,255,255,0.04) inset, 0 6px 18px rgba(234,88,12,0.15)';
+        frag.appendChild(bar);
+      });
+      visualizer.appendChild(frag);
+    }
+
+    function randInt(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+    function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } }
+
+    // counters
+    function updateCounts(){ comp.textContent = compCount; swaps.textContent = swapCount; }
+
+    // --- animation helpers ---
+    function sleep(ms){ return new Promise(res=>setTimeout(res, ms)); }
+    async function highlightAndRender(indices){ renderArray(indices); await sleep(Math.max(1,speed)); while(paused) await sleep(50); if(controller.stop) throw new Error('stopped'); if(controller.step){ controller.step=false; paused=true; }
+    }
+
+    // --- sorting algorithms implemented as async generators / functions that call highlightAndRender ---
+    async function startSort(){
+      running=true; controller.stop=false; status.textContent='running';
+      try{
+        switch(currentAlgo){
+          case 'bubble': await bubbleSort(); break;
+          case 'selection': await selectionSort(); break;
+          case 'insertion': await insertionSort(); break;
+          case 'merge': await mergeSortWrapper(); break;
+          case 'quick': await quickSortWrapper(); break;
+          case 'heap': await heapSort(); break;
+        }
+        status.textContent='done';
+      }catch(err){ if(err.message==='stopped'){ status.textContent='stopped'; } else { console.error(err); status.textContent='error'; } }
+      running=false; controller.stop=false;
+    }
+
+    // Bubble
+    async function bubbleSort(){
+      const n = arr.length;
+      for(let i=0;i<n;i++){
+        for(let j=0;j<n-i-1;j++){
+          compCount++; updateCounts();
+          await highlightAndRender({[j]:'comp', [j+1]:'comp'});
+          if(arr[j] > arr[j+1]){
+            swapCount++; updateCounts();
+            [arr[j],arr[j+1]]=[arr[j+1],arr[j]];
+            await highlightAndRender({[j]:'swap', [j+1]:'swap'});
+          }
+        }
+      }
+      renderArray();
+    }
+
+    // Selection
+    async function selectionSort(){
+      const n = arr.length;
+      for(let i=0;i<n-1;i++){
+        let min=i;
+        for(let j=i+1;j<n;j++){
+          compCount++; updateCounts();
+          await highlightAndRender({[min]:'comp',[j]:'comp'});
+          if(arr[j] < arr[min]) min=j;
+        }
+        if(min!==i){ swapCount++; updateCounts(); [arr[i],arr[min]]=[arr[min],arr[i]]; await highlightAndRender({[i]:'swap',[min]:'swap'}); }
+      }
+      renderArray();
+    }
+
+    // Insertion
+    async function insertionSort(){
+      const n = arr.length;
+      for(let i=1;i<n;i++){
+        let key = arr[i];
+        let j = i-1;
+        while(j>=0 && arr[j] > key){
+          compCount++; updateCounts();
+          arr[j+1] = arr[j];
+          swapCount++; updateCounts();
+          await highlightAndRender({[j]:'swap',[j+1]:'swap'});
+          j--;
+        }
+        arr[j+1] = key;
+        await highlightAndRender({[j+1]:'swap'});
+      }
+      renderArray();
+    }
+
+    // Merge
+    async function mergeSortWrapper(){ await mergeSort(0,arr.length-1); renderArray(); }
+    async function mergeSort(l,r){ if(l>=r) return; const m = Math.floor((l+r)/2); await mergeSort(l,m); await mergeSort(m+1,r); await merge(l,m,r); }
+    async function merge(l,m,r){
+      const left = arr.slice(l,m+1); const right = arr.slice(m+1,r+1);
+      let i=0,j=0,k=l;
+      while(i<left.length && j<right.length){
+        compCount++; updateCounts();
+        await highlightAndRender({[k]:'comp'});
+        if(left[i] <= right[j]){ arr[k++] = left[i++]; swapCount++; updateCounts(); await highlightAndRender({[k-1]:'swap'}); }
+        else{ arr[k++] = right[j++]; swapCount++; updateCounts(); await highlightAndRender({[k-1]:'swap'}); }
+      }
+      while(i<left.length){ arr[k++] = left[i++]; swapCount++; updateCounts(); await highlightAndRender({[k-1]:'swap'}); }
+      while(j<right.length){ arr[k++] = right[j++]; swapCount++; updateCounts(); await highlightAndRender({[k-1]:'swap'}); }
+    }
+
+    // Quick
+    async function quickSortWrapper(){ await quickSort(0,arr.length-1); renderArray(); }
+    async function quickSort(l,r){ if(l>=r) return; const p = await partition(l,r); await quickSort(l,p-1); await quickSort(p+1,r); }
+    async function partition(l,r){ const pivot = arr[r]; let i=l; for(let j=l;j<r;j++){ compCount++; updateCounts(); await highlightAndRender({[j]:'comp',[r]:'pivot'}); if(arr[j] < pivot){ [arr[i],arr[j]]=[arr[j],arr[i]]; swapCount++; updateCounts(); await highlightAndRender({[i]:'swap',[j]:'swap'}); i++; } }
+      [arr[i],arr[r]]=[arr[r],arr[i]]; swapCount++; updateCounts(); await highlightAndRender({[i]:'swap',[r]:'swap'}); return i; }
+
+    // Heap
+    async function heapSort(){ const n = arr.length; for(let i=Math.floor(n/2)-1;i>=0;i--) await heapify(n,i); for(let i=n-1;i>0;i--){ [arr[0],arr[i]]=[arr[i],arr[0]]; swapCount++; updateCounts(); await highlightAndRender({0:'swap', [i]:'swap'}); await heapify(i,0); } renderArray(); }
+    async function heapify(n,i){ let largest=i; const l=2*i+1, r=2*i+2; if(l<n){ compCount++; updateCounts(); await highlightAndRender({[i]:'comp',[l]:'comp'}); if(arr[l]>arr[largest]) largest=l; }
+      if(r<n){ compCount++; updateCounts(); await highlightAndRender({[largest]:'comp',[r]:'comp'}); if(arr[r]>arr[largest]) largest=r; }
+      if(largest!==i){ [arr[i],arr[largest]]=[arr[largest],arr[i]]; swapCount++; updateCounts(); await highlightAndRender({[i]:'swap',[largest]:'swap'}); await heapify(n,largest); }
+    }
+
+    // init
+    generateArray(); setActiveNav();
+
+    // expose helper to open tree.html
+    document.getElementById('nav-tree').onclick = (e)=>{ e.preventDefault(); location.hash='#tree'; setActiveNav(); }
+    document.getElementById('nav-sort').onclick = (e)=>{ e.preventDefault(); location.hash='#sort'; setActiveNav(); }
+
+  </script>
+</body>
+</html>

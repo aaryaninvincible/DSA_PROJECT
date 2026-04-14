@@ -1,0 +1,9 @@
+# requirements.txt
+streamlit
+matplotlib
+numpy
+
+
+
+#.\.venv\Scripts\activate
+# pip install -r requirements.txt

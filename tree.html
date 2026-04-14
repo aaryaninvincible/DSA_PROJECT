@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>ALGO VIZZ (BST · AVL · RBT · Heaps · B-Tree)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { --bg:#0f172a; --panel:#111827; --ink:#e5e7eb; --muted:#9ca3af; --accent:#14b8a6; }
+    html,body{ height:100%; }
+    body{ font-family:'Inter',system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; background:var(--bg); color:var(--ink); }
+    #canvas { width:100%; height:520px; background:#0b1220; border-radius:14px; }
+    .badge { font-size:.75rem; padding:.15rem .5rem; border-radius:.5rem; background:#1f2937; color:#93c5fd }
+    .btn { border-radius:9999px; padding:.6rem 1rem; font-weight:600; }
+    .btn:disabled { opacity:.5; cursor:not-allowed }
+    .halo { filter: drop-shadow(0 0 8px rgba(20,184,166,.9)) drop-shadow(0 0 16px rgba(20,184,166,.7)); }
+    .monosmall { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; font-size:.85rem; }
+    .panel { background: var(--panel); border-radius: 16px; }
+    .kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background:#0f172a; border:1px solid #1f2937; padding:.15rem .45rem; border-radius:.375rem; }
+  </style>
+</head>
+<body class="min-h-screen p-4 md:p-8">
+
+  <div class="max-w-7xl mx-auto panel p-5 md:p-8">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <h1 class="text-2xl md:text-3xl font-bold text-teal-400">ALGO VIZZ</h1>
+              <a href="/sorting.html" class="navlink" id="nav-sort" style="color: red;">Click here for Sorting</a>
+
+        <p class="text-sm text-gray-400">BST · AVL · Red-Black · Min/Max Heap · B-Tree (2-3-4)</p>
+      </div>
+      <div class="flex flex-wrap gap-3 items-center">
+        <label class="text-sm text-gray-300">Tree</label>
+        <select id="treeType" class="bg-gray-800 border border-gray-700 rounded-xl px-3 py-2">
+          <option value="bst">Binary Search Tree</option>
+          <option value="avl">AVL Tree</option>
+          <option value="rbt">Red-Black Tree</option>
+          <option value="minheap">Min Heap</option>
+          <option value="maxheap">Max Heap</option>
+          <option value="btree">B-Tree (order 4)</option>
+        </select>
+
+        <input id="dataInput" class="bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 w-72" placeholder="Enter numbers e.g. 10,20,30,15" />
+        <button id="buildBtn" class="btn bg-teal-500 hover:bg-teal-600">Build Tree</button>
+        <button id="nextBtn"  class="btn bg-indigo-500 hover:bg-indigo-600" disabled>Next Step</button>
+        <button id="resetBtn" class="btn bg-red-500 hover:bg-red-600" disabled>Reset</button>
+      </div>
+    </div>
+
+    <div class="mt-5 grid md:grid-cols-3 gap-5">
+      <div class="md:col-span-2 panel p-4">
+        <canvas id="canvas"></canvas>
+      </div>
+
+      <div class="panel p-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="font-semibold">Traversal</h2>
+          <span class="badge" id="message">Select a tree and enter data.</span>
+        </div>
+
+        <div class="flex gap-2">
+          <button id="playBtn"  class="btn bg-sky-500 hover:bg-sky-600 w-full" disabled>Play</button>
+          <button id="pauseBtn" class="btn bg-yellow-500 hover:bg-yellow-600 w-full" disabled>Pause</button>
+          <button id="stepBtn"  class="btn bg-purple-500 hover:bg-purple-600 w-full" disabled>Step</button>
+        </div>
+
+        <div class="space-y-1">
+          <div class="text-sm text-gray-400">Order:</div>
+          <div class="monosmall" id="orderName">—</div>
+        </div>
+        <div class="space-y-1">
+          <div class="text-sm text-gray-400">In-order:</div>
+          <div class="monosmall" id="inorder">—</div>
+        </div>
+        <div class="space-y-1">
+          <div class="text-sm text-gray-400">Pre-order:</div>
+          <div class="monosmall" id="preorder">—</div>
+        </div>
+        <div class="space-y-1">
+          <div class="text-sm text-gray-400">Post-order:</div>
+          <div class="monosmall" id="postorder">—</div>
+        </div>
+        <div class="space-y-1">
+          <div class="text-sm text-gray-400">Level-order:</div>
+          <div class="monosmall" id="levelorder">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel mt-5 p-4">
+      <h3 class="font-semibold mb-2">Animated Steps (with Route Cost)</h3>
+      <ol id="stepsList" class="space-y-1 text-gray-300 monosmall"></ol>
+    </div>
+
+    <div class="mt-4 text-xs text-gray-400">
+      <span class="kbd">Tip</span> Route cost shown = node depth from the root (root cost = 0).
+    </div>
+  </div>
+
+  <script>
+    // ---------- Canvas helpers ----------
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const DPR = Math.max(1, window.devicePixelRatio || 1);
+    function fitCanvas() {
+      const cssW = canvas.clientWidth;
+      const cssH = canvas.clientHeight;
+      canvas.width = Math.floor(cssW * DPR);
+      canvas.height = Math.floor(cssH * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+    window.addEventListener('resize', () => { fitCanvas(); draw(); });
+    fitCanvas();
+
+    // ---------- UI elements ----------
+    const treeTypeSel = document.getElementById('treeType');
+    const dataInput   = document.getElementById('dataInput');
+    const buildBtn    = document.getElementById('buildBtn');
+    const nextBtn     = document.getElementById('nextBtn');
+    const resetBtn    = document.getElementById('resetBtn');
+    const playBtn     = document.getElementById('playBtn');
+    const pauseBtn    = document.getElementById('pauseBtn');
+    const stepBtn     = document.getElementById('stepBtn');
+
+    const orderNameEl = document.getElementById('orderName');
+    const messageEl   = document.getElementById('message');
+    const inorderEl   = document.getElementById('inorder');
+    const preorderEl  = document.getElementById('preorder');
+    const postorderEl = document.getElementById('postorder');
+    const levelorderEl= document.getElementById('levelorder');
+    const stepsList   = document.getElementById('stepsList');
+
+    // ---------- State ----------
+    let treeType = 'bst';
+    let inputValues = [];
+    let insertIndex = 0;
+    let animTimer = null;
+    let animOrder = [];        // array of {nodeRef, key?, depth}
+    let animCursor = 0;
+    let highlighted = new Set(); // node id strings currently highlighted (for draw halo)
+
+    // Global roots/structures
+    let root = null;           // for binary trees & heaps (heap converted to tree for draw)
+    let heap = [];             // raw heap array
+    let btreeRoot = null;      // B-Tree root
+
+    // ---------- Utilities ----------
+    function parseInput(str) {
+      return (str || '')
+        .split(/[, \n]+/)
+        .map(s => parseInt(s.trim(), 10))
+        .filter(n => Number.isFinite(n));
+    }
+
+    function resetAll({ typeChanged=false } = {}) {
+      root = null; heap = []; btreeRoot = null;
+      inputValues = []; insertIndex = 0;
+      stopAnim();
+      animOrder = []; animCursor = 0; highlighted.clear();
+      nextBtn.disabled = true; resetBtn.disabled = true;
+      playBtn.disabled = true; pauseBtn.disabled = true; stepBtn.disabled = true;
+      inorderEl.textContent = '—';
+      preorderEl.textContent = '—';
+      postorderEl.textContent = '—';
+      levelorderEl.textContent = '—';
+      orderNameEl.textContent = '—';
+      stepsList.innerHTML = '';
+      messageEl.textContent = typeChanged ? 'Tree changed — data reset.' : 'Reset complete.';
+      draw();
+    }
+
+    treeTypeSel.addEventListener('change', () => {
+      treeType = treeTypeSel.value;
+      dataInput.value = '';
+      resetAll({ typeChanged:true });
+    });
+
+    resetBtn.addEventListener('click', () => resetAll());
+
+    buildBtn.addEventListener('click', () => {
+      inputValues = parseInput(dataInput.value);
+      if (!inputValues.length) {
+        messageEl.textContent = 'Enter some numbers first.';
+        return;
+      }
+      resetStructure();
+      insertIndex = 0;
+      nextBtn.disabled = false;
+      resetBtn.disabled = false;
+      messageEl.textContent = "Click 'Next Step' to insert nodes.";
+      draw();
+    });
+
+    nextBtn.addEventListener('click', () => {
+      if (insertIndex < inputValues.length) {
+        const val = inputValues[insertIndex++];
+        insertValue(val);
+        messageEl.textContent = `Inserted ${val}`;
+        draw();
+        if (insertIndex >= inputValues.length) {
+          nextBtn.disabled = true;
+          computeAndShowTraversals();
+          prepareTraversalForAnimation(); // fill animOrder
+          playBtn.disabled = false; stepBtn.disabled = false; pauseBtn.disabled = true;
+          orderNameEl.textContent = (treeType === 'btree') ? 'B-Tree (in-order over keys)' : 'In-order';
+          messageEl.textContent = 'All nodes inserted. You can Play/Pause/Step the traversal.';
+        }
+      }
+    });
+
+    playBtn.addEventListener('click', () => {
+      if (!animOrder.length) return;
+      pauseBtn.disabled = false;
+      playBtn.disabled = true;
+      stepBtn.disabled = true;
+      runAnim();
+    });
+    pauseBtn.addEventListener('click', () => {
+      stopAnim();
+      pauseBtn.disabled = true;
+      playBtn.disabled = false;
+      stepBtn.disabled = false;
+    });
+    stepBtn.addEventListener('click', () => {
+      doOneAnimStep();
+    });
+
+    function resetStructure() {
+      root = null; heap = []; btreeRoot = null;
+    }
+
+    // ---------- Node classes ----------
+    let NODE_ID_SEQ = 1;
+    function nextId() { return 'N' + (NODE_ID_SEQ++); }
+
+    class BinNode {
+      constructor(val) { this.id = nextId(); this.v = val; this.l = null; this.r = null; this.p = null; this.color = 'black'; this.h=1; this.x=0; this.y=0; this.depth=0; }
+    }
+
+    // ---------- BST ----------
+    function bstInsert(x) {
+      const n = new BinNode(x);
+      if (!root) { root = n; return; }
+      let cur = root, parent = null;
+      while (cur) { parent = cur; cur = (x < cur.v) ? cur.l : cur.r; }
+      n.p = parent;
+      if (x < parent.v) parent.l = n; else parent.r = n;
+      updateDepths(root, 0);
+    }
+
+    // ---------- AVL ----------
+    const height = n => n ? n.h : 0;
+    const balance = n => n ? height(n.l) - height(n.r) : 0;
+
+    function avlInsert(x) { root = avlInsertRec(root, x); updateDepths(root,0); }
+    function avlInsertRec(n, x) {
+      if (!n) return new BinNode(x);
+      if (x < n.v) n.l = avlInsertRec(n.l, x), n.l.p = n;
+      else if (x > n.v) n.r = avlInsertRec(n.r, x), n.r.p = n;
+      else return n;
+      n.h = Math.max(height(n.l), height(n.r)) + 1;
+      const b = balance(n);
+      if (b > 1 && x < n.l.v) return rotateRight(n);
+      if (b < -1 && x > n.r.v) return rotateLeft(n);
+      if (b > 1 && x > n.l.v) { n.l = rotateLeft(n.l); n.l.p = n; return rotateRight(n); }
+      if (b < -1 && x < n.r.v) { n.r = rotateRight(n.r); n.r.p = n; return rotateLeft(n); }
+      return n;
+    }
+
+    function rotateLeft(x) {
+      const y = x.r, T2 = y.l;
+      y.l = x; x.r = T2;
+      if (T2) T2.p = x;
+      y.p = x.p; x.p = y;
+      if (!y.p) root = y; else if (y.p.l === x) y.p.l = y; else y.p.r = y;
+      x.h = Math.max(height(x.l), height(x.r)) + 1;
+      y.h = Math.max(height(y.l), height(y.r)) + 1;
+      return y;
+    }
+    function rotateRight(y) {
+      const x = y.l, T2 = x.r;
+      x.r = y; y.l = T2;
+      if (T2) T2.p = y;
+      x.p = y.p; y.p = x;
+      if (!x.p) root = x; else if (x.p.l === y) x.p.l = x; else x.p.r = x;
+      y.h = Math.max(height(y.l), height(y.r)) + 1;
+      x.h = Math.max(height(x.l), height(x.r)) + 1;
+      return x;
+    }
+
+    // ---------- Red-Black Tree ----------
+    function rbtInsert(x) {
+      let n = new BinNode(x); n.color = 'red';
+      if (!root) { root = n; root.color='black'; return; }
+      let cur = root, parent = null;
+      while (cur) { parent = cur; cur = (x < cur.v) ? cur.l : cur.r; }
+      n.p = parent; if (x < parent.v) parent.l = n; else parent.r = n;
+      rbtFix(n);
+      updateDepths(root,0);
+    }
+    function rbtFix(n) {
+      while (n !== root && n.p.color === 'red') {
+        const gp = n.p.p;
+        if (n.p === gp.l) {
+          const u = gp.r;
+          if (u && u.color === 'red') {
+            n.p.color = 'black'; u.color='black'; gp.color='red'; n = gp;
+          } else {
+            if (n === n.p.r) { n = n.p; rotateLeft(n); }
+            n.p.color='black'; gp.color='red'; rotateRight(gp);
+          }
+        } else {
+          const u = gp.l;
+          if (u && u.color === 'red') {
+            n.p.color='black'; u.color='black'; gp.color='red'; n = gp;
+          } else {
+            if (n === n.p.l) { n = n.p; rotateRight(n); }
+            n.p.color='black'; gp.color='red'; rotateLeft(gp);
+          }
+        }
+      }
+      root.color = 'black';
+    }
+
+    // ---------- Heaps ----------
+    function heapInsert(x, isMin) {
+      heap.push(x);
+      let i = heap.length - 1;
+      while (i > 0) {
+        const p = Math.floor((i-1)/2);
+        if ((isMin && heap[i] < heap[p]) || (!isMin && heap[i] > heap[p])) {
+          [heap[i], heap[p]] = [heap[p], heap[i]]; i = p;
+        } else break;
+      }
+      root = heapToTree(0);
+      updateDepths(root,0);
+    }
+    function heapToTree(i) {
+      if (i >= heap.length) return null;
+      const n = new BinNode(heap[i]);
+      n.l = heapToTree(2*i+1); if (n.l) n.l.p = n;
+      n.r = heapToTree(2*i+2); if (n.r) n.r.p = n;
+      return n;
+    }
+
+    // ---------- B-Tree (order 4 / 2-3-4) ----------
+    class BNode {
+      constructor() {
+        this.keys = [];     // sorted
+        this.children = []; // length = keys.length+1 or 0
+        this.leaf = true;
+        this.id = nextId();
+        this.depth = 0;
+        this.x = 0; this.y = 0;
+      }
+    }
+    const T = 2; // min degree => order 4
+    function btreeInsert(k) {
+      if (!btreeRoot) { btreeRoot = new BNode(); }
+      if (btreeRoot.keys.length === 2*T-1) { // full
+        const s = new BNode(); s.leaf = false; s.children = [btreeRoot];
+        btreeSplitChild(s,0,btreeRoot);
+        btreeRoot = s;
+      }
+      btreeInsertNonFull(btreeRoot, k);
+      updateBDepths(btreeRoot,0);
+    }
+    function btreeSplitChild(parent, i, y) {
+      const z = new BNode(); z.leaf = y.leaf;
+      // y has 2T-1 keys, split
+      z.keys = y.keys.splice(T); // right T-1 keys
+      const mid = y.keys.pop();  // middle key moves up
+      if (!y.leaf) {
+        z.children = y.children.splice(T);
+      }
+      parent.keys.splice(i,0,mid);
+      parent.children.splice(i+1,0,z);
+      parent.leaf = false;
+    }
+    function btreeInsertNonFull(x, k) {
+      let i = x.keys.length - 1;
+      if (x.leaf) {
+        x.keys.push(k);
+        x.keys.sort((a,b)=>a-b);
+      } else {
+        while (i>=0 && k < x.keys[i]) i--;
+        i++;
+        const child = x.children[i];
+        if (child.keys.length === 2*T-1) {
+          btreeSplitChild(x,i,child);
+          if (k > x.keys[i]) i++;
+        }
+        btreeInsertNonFull(x.children[i], k);
+      }
+    }
+
+    // ---------- Insert dispatcher ----------
+    function insertValue(val) {
+      switch (treeType) {
+        case 'bst':     bstInsert(val); break;
+        case 'avl':     avlInsert(val); break;
+        case 'rbt':     rbtInsert(val); break;
+        case 'minheap': heapInsert(val, true); break;
+        case 'maxheap': heapInsert(val, false); break;
+        case 'btree':   btreeInsert(val); break;
+      }
+    }
+
+    // ---------- Depths ----------
+    function updateDepths(n, d) {
+      if (!n) return;
+      n.depth = d;
+      if (n.l) updateDepths(n.l, d+1);
+      if (n.r) updateDepths(n.r, d+1);
+    }
+    function updateBDepths(n, d) {
+      if (!n) return;
+      n.depth = d;
+      for (const c of (n.children||[])) updateBDepths(c, d+1);
+    }
+
+    // ---------- Traversals ----------
+    function inorder(n, out=[]) { if (!n) return out; inorder(n.l,out); out.push(n.v); inorder(n.r,out); return out; }
+    function preorder(n, out=[]) { if (!n) return out; out.push(n.v); preorder(n.l,out); preorder(n.r,out); return out; }
+    function postorder(n, out=[]) { if (!n) return out; postorder(n.l,out); postorder(n.r,out); out.push(n.v); return out; }
+    function levelorder(n) {
+      if (!n) return [];
+      const q=[n], res=[];
+      while(q.length){ const cur=q.shift(); res.push(cur.v); if(cur.l) q.push(cur.l); if(cur.r) q.push(cur.r); }
+      return res;
+    }
+    function btreeInorderKeys(n, arr=[]) {
+      if (!n) return arr;
+      if (n.leaf) {
+        for (const k of n.keys) arr.push(k);
+      } else {
+        for (let i=0;i<n.keys.length;i++){
+          btreeInorderKeys(n.children[i], arr);
+          arr.push(n.keys[i]);
+        }
+        btreeInorderKeys(n.children[n.keys.length], arr);
+      }
+      return arr;
+    }
+
+    function computeAndShowTraversals() {
+      if (treeType === 'btree') {
+        const keys = btreeInorderKeys(btreeRoot);
+        inorderEl.textContent = keys.join(', ') || '—';
+        preorderEl.textContent = '—';
+        postorderEl.textContent = '—';
+        levelorderEl.textContent = '—';
+      } else {
+        inorderEl.textContent    = inorder(root).join(', ')    || '—';
+        preorderEl.textContent   = preorder(root).join(', ')   || '—';
+        postorderEl.textContent  = postorder(root).join(', ')  || '—';
+        levelorderEl.textContent = levelorder(root).join(', ') || '—';
+      }
+    }
+
+    // ---------- Animation prep (build animOrder) ----------
+    function prepareTraversalForAnimation() {
+      stepsList.innerHTML = '';
+      animOrder = [];
+      animCursor = 0;
+      highlighted.clear();
+
+      if (treeType === 'btree') {
+        // In-order over keys; associate each key with its node & depth
+        collectBTreeAnim(btreeRoot);
+      } else {
+        // Inorder for binary trees/heaps
+        collectInorderAnim(root);
+      }
+
+      // Render steps list
+      for (let i=0;i<animOrder.length;i++){
+        const s = animOrder[i];
+        const li = document.createElement('li');
+        li.id = 'step-'+i;
+        li.innerHTML = `Step ${i+1}: <span class="text-white">${s.label}</span> <span class="text-gray-400">[cost=${s.depth}]</span>`;
+        stepsList.appendChild(li);
+      }
+    }
+
+    function collectInorderAnim(n) {
+      if (!n) return;
+      collectInorderAnim(n.l);
+      animOrder.push({ id:n.id, depth:n.depth, label: n.v.toString(), kind:'bin' });
+      collectInorderAnim(n.r);
+    }
+    function collectBTreeAnim(n) {
+      if (!n) return;
+      if (n.leaf) {
+        for (const k of n.keys) {
+          animOrder.push({ id:n.id, depth:n.depth, label:k.toString(), kind:'bkey', node:n, key:k });
+        }
+      } else {
+        for (let i=0;i<n.keys.length;i++){
+          collectBTreeAnim(n.children[i]);
+          animOrder.push({ id:n.id, depth:n.depth, label:n.keys[i].toString(), kind:'bkey', node:n, key:n.keys[i] });
+        }
+        collectBTreeAnim(n.children[n.keys.length]);
+      }
+    }
+
+    // ---------- Animation engine ----------
+    function runAnim() {
+      stopAnim();
+      animTimer = setInterval(() => {
+        if (!doOneAnimStep()) {
+          stopAnim();
+          pauseBtn.disabled = true;
+          playBtn.disabled = false;
+          stepBtn.disabled = false;
+        }
+      }, 750);
+    }
+    function stopAnim() {
+      if (animTimer) { clearInterval(animTimer); animTimer = null; }
+    }
+    function doOneAnimStep() {
+      if (animCursor >= animOrder.length) return false;
+      const step = animOrder[animCursor];
+      highlightStep(animCursor);
+      animCursor++;
+      return animCursor < animOrder.length;
+    }
+    function highlightStep(i) {
+      // update steps panel highlight
+      for (let j=0;j<animOrder.length;j++){
+        const li = document.getElementById('step-'+j);
+        if (!li) continue;
+        if (j===i) li.classList.add('text-teal-400'); else li.classList.remove('text-teal-400');
+      }
+      // highlight node/key on canvas
+      highlighted.clear();
+      const s = animOrder[i];
+      highlighted.add(s.id + (s.kind==='bkey' ? ':'+s.label : ''));
+      draw();
+    }
+
+    // ---------- Drawing ----------
+    const NODE_R = 18;
+    const VERT = 86;
+
+    function draw() {
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      if (treeType === 'btree') drawBTree();
+      else drawBinaryTree();
+    }
+
+    function drawBinaryTree() {
+      if (!root) return;
+      // compute positions
+      layoutBinary(root, canvas.width/2/DPR, 50, canvas.width/4/DPR);
+      // edges first
+      drawEdges(root);
+      // nodes
+      drawNodes(root);
+    }
+    function layoutBinary(n, x, y, off) {
+      if (!n) return;
+      n.x = x; n.y = y;
+      if (n.l) { layoutBinary(n.l, x - off, y + VERT, off/2); }
+      if (n.r) { layoutBinary(n.r, x + off, y + VERT, off/2); }
+    }
+    function drawEdges(n) {
+      if (!n) return;
+      if (n.l) { line(n.x, n.y, n.l.x, n.l.y); drawEdges(n.l); }
+      if (n.r) { line(n.x, n.y, n.r.x, n.r.y); drawEdges(n.r); }
+    }
+    function line(x1,y1,x2,y2){
+      ctx.beginPath();
+      ctx.moveTo(x1,y1+NODE_R);
+      ctx.lineTo(x2,y2-NODE_R);
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    function drawNodes(n) {
+      if (!n) return;
+      drawNodes(n.l);
+      drawNodeCircle(n);
+      drawNodes(n.r);
+    }
+    function drawNodeCircle(n) {
+      const isHL = highlighted.has(n.id);
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, NODE_R, 0, Math.PI*2);
+      if (treeType==='rbt') {
+        ctx.fillStyle = (n.color==='red') ? '#dc2626' : '#1f2937';
+      } else {
+        ctx.fillStyle = '#1f2937';
+      }
+      ctx.fill();
+      ctx.lineWidth = (treeType==='rbt' && n.color==='black') ? 2 : 1.5;
+      ctx.strokeStyle = '#9ca3af';
+      ctx.stroke();
+
+      if (isHL) {
+        // halo
+        ctx.save();
+        ctx.shadowColor = 'rgba(20,184,166,.9)';
+        ctx.shadowBlur = 18;
+        ctx.strokeStyle = '#14b8a6';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, NODE_R+3, 0, Math.PI*2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.fillStyle = '#e5e7eb';
+      ctx.font = 'bold 13px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(n.v, n.x, n.y);
+
+      // depth badge (route cost)
+      drawBadge(n.x, n.y+NODE_R+12, `d=${n.depth}`);
+    }
+    function drawBadge(x,y,txt){
+      const padX=6, padY=3;
+      ctx.font='11px Inter';
+      const w = ctx.measureText(txt).width + padX*2;
+      ctx.fillStyle='#0b1220';
+      ctx.strokeStyle='#243042';
+      roundRect(ctx, x-w/2, y-10, w, 18, 8, true, true);
+      ctx.fillStyle='#93c5fd';
+      ctx.fillText(txt, x, y);
+    }
+    function roundRect(ctx, x, y, w, h, r, fill, stroke) {
+      ctx.beginPath();
+      ctx.moveTo(x+r, y);
+      ctx.arcTo(x+w, y, x+w, y+h, r);
+      ctx.arcTo(x+w, y+h, x, y+h, r);
+      ctx.arcTo(x, y+h, x, y, r);
+      ctx.arcTo(x, y, x+w, y, r);
+      if (fill) ctx.fill(); if (stroke) { ctx.lineWidth=1; ctx.stroke(); }
+    }
+
+    // ----- B-Tree drawing -----
+    function drawBTree() {
+      if (!btreeRoot) return;
+      layoutBTree(btreeRoot, 50, 50);
+      drawBNode(btreeRoot);
+    }
+    function layoutBTree(n, xStart, y) {
+      // compute width of subtree
+      const w = bWidth(n);
+      n.x = xStart + w/2; n.y = y;
+      if (!n.leaf) {
+        let x = xStart;
+        for (const c of n.children) {
+          const cw = bWidth(c);
+          layoutBTree(c, x, y + 100);
+          x += cw + 20;
+        }
+      }
+    }
+    function bWidth(n) {
+      // width based on keys and children
+      const box = Math.max(40, n.keys.length*28 + 20);
+      if (n.leaf) return box;
+      let sum = 0;
+      for (const c of n.children) sum += bWidth(c) + 20;
+      return Math.max(box, sum-20);
+    }
+    function drawBNode(n) {
+      // children edges
+      if (!n.leaf) {
+        for (const c of n.children) {
+          ctx.beginPath();
+          ctx.moveTo(n.x, n.y+24);
+          ctx.lineTo(c.x, c.y-24);
+          ctx.strokeStyle='#64748b';
+          ctx.lineWidth=2;
+          ctx.stroke();
+          drawBNode(c);
+        }
+      }
+      // node box with keys
+      const boxW = Math.max(40, n.keys.length*28 + 20);
+      const boxH = 32;
+      const x = n.x - boxW/2, y = n.y - boxH/2;
+      ctx.fillStyle = '#1f2937';
+      ctx.strokeStyle = '#9ca3af';
+      roundRect(ctx, x, y, boxW, boxH, 8, true, true);
+      // split into slots
+      for (let i=0;i<n.keys.length;i++){
+        const key = n.keys[i];
+        const slotX = x + 10 + i*28;
+        // highlight if this exact key is active
+        const keyHL = highlighted.has(n.id + ':' + String(key));
+        if (keyHL) {
+          ctx.save();
+          ctx.shadowColor = 'rgba(20,184,166,.9)';
+          ctx.shadowBlur = 18;
+          ctx.strokeStyle = '#14b8a6';
+          ctx.lineWidth = 3;
+          roundRect(ctx, slotX-6, y+4, 24, boxH-8, 6, false, true);
+          ctx.restore();
+        }
+        ctx.fillStyle = '#e5e7eb';
+        ctx.font = 'bold 13px Inter';
+        ctx.fillText(String(key), slotX+6, n.y+1);
+      }
+      // depth badge
+      drawBadge(n.x, n.y + boxH/2 + 14, `d=${n.depth}`);
+    }
+
+    // ---------- Dispatcher draw highlight membership ----------
+    // (already handled via `highlighted` keys for both binary nodes and B-Tree keys)
+
+    // ---------- Entry points for operations ----------
+    function drawAndMaybeScrollStep(idx){
+      highlightStep(idx);
+    }
+
+    // initial blank draw
+    draw();
+  </script>
+</body>
+</html>
